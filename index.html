@@ -545,6 +545,72 @@ nav#kkw-nav{
   box-shadow:0 3px 10px rgba(109,40,217,0.25);
 }
 
+/* Paper type tabs (Regular / Mid Term / Supplementary) */
+.type-tabs{
+  display:flex;
+  gap:6px;
+  flex-wrap:wrap;
+  margin-bottom:16px;
+  background:var(--bg2);
+  padding:6px;
+  border-radius:14px;
+  border:1px solid var(--border);
+}
+.type-tab{
+  flex:1;
+  min-width:110px;
+  text-align:center;
+  padding:10px 14px;
+  border-radius:10px;
+  font-weight:700;
+  font-size:0.84rem;
+  font-family:inherit;
+  color:var(--text2);
+  cursor:pointer;
+  border:none;
+  background:transparent;
+  transition:all .18s;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+}
+.type-tab:hover{color:var(--p);background:rgba(109,40,217,0.06)}
+.type-tab.active{
+  background:#fff;
+  color:var(--p);
+  box-shadow:0 2px 10px var(--shadow);
+  border:1px solid var(--border2);
+}
+.type-tab .tab-count{
+  font-size:0.72rem;
+  font-weight:800;
+  background:var(--p-light);
+  color:var(--p2);
+  padding:2px 7px;
+  border-radius:20px;
+  min-width:22px;
+}
+.type-tab.active .tab-count{background:var(--p);color:#fff}
+.type-hint{
+  font-size:0.8rem;
+  color:var(--text3);
+  margin-bottom:14px;
+  font-weight:500;
+}
+.type-badge{
+  font-size:0.68rem;
+  font-weight:700;
+  padding:3px 9px;
+  border-radius:20px;
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+}
+.type-badge-regular{background:#ede9fe;color:#5b21b6;border:1px solid rgba(109,40,217,0.2)}
+.type-badge-midterm{background:#e0f2fe;color:#0369a1;border:1px solid rgba(14,165,233,0.25)}
+.type-badge-supplementary{background:#fef3c7;color:#b45309;border:1px solid rgba(217,119,6,0.28)}
+
 .results-bar{
   max-width:1160px;
   margin:0 auto;
@@ -912,6 +978,8 @@ nav#kkw-nav{
   .footer-inner{grid-template-columns:1fr}
   .nav-logo-box{height:40px;padding:3px 6px}
   .nav-logo-box img{height:30px}
+  .type-tab{min-width:calc(50% - 6px);font-size:0.78rem;padding:9px 10px}
+  .type-hint{font-size:0.75rem}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -977,7 +1045,7 @@ nav#kkw-nav{
     </div>
     <h1>Find Your<br><span class="grad">Exam Success</span></h1>
     <p class="hero-sub">
-      Official digital repository of Previous Year Question Papers for K.K. Wagh Agriculture &amp; Allied Colleges, Nashik. Filter instantly by branch, semester, and exam year.
+      Official digital repository of Previous Year, Mid Term &amp; Supplementary question papers for K.K. Wagh Agriculture &amp; Allied Colleges, Nashik. Filter instantly by type, branch, semester, and exam year.
     </p>
 
     <div class="hero-stats">
@@ -1013,6 +1081,22 @@ nav#kkw-nav{
     <div class="filter-header">
       <div class="filter-lbl">🔍 Filter Question Papers <span class="live-badge">⚡ Live Search</span></div>
     </div>
+
+    <div class="type-tabs" id="type-tabs" role="tablist">
+      <button type="button" class="type-tab active" data-type="all" onclick="setPaperType('all')" role="tab" aria-selected="true">
+        📚 All <span class="tab-count" id="count-all">0</span>
+      </button>
+      <button type="button" class="type-tab" data-type="regular" onclick="setPaperType('regular')" role="tab" aria-selected="false">
+        📄 Regular <span class="tab-count" id="count-regular">0</span>
+      </button>
+      <button type="button" class="type-tab" data-type="midterm" onclick="setPaperType('midterm')" role="tab" aria-selected="false">
+        📝 Mid Term <span class="tab-count" id="count-midterm">0</span>
+      </button>
+      <button type="button" class="type-tab" data-type="supplementary" onclick="setPaperType('supplementary')" role="tab" aria-selected="false">
+        📑 Supplementary <span class="tab-count" id="count-supplementary">0</span>
+      </button>
+    </div>
+    <p class="type-hint" id="type-hint">Browse all papers, or switch tabs to view only Regular, Mid Term, or Supplementary material.</p>
 
     <div class="filter-card">
       <div class="fgroup">
@@ -1225,9 +1309,52 @@ function countUp(el, target) {
 
 /* ─── DATA ─── */
 let agpData = [];
+let currentPaperType = 'all';  // all | regular | midterm | supplementary
+
+const TYPE_LABELS = {
+  regular: 'Regular',
+  midterm: 'Mid Term',
+  supplementary: 'Supplementary'
+};
+const TYPE_HINTS = {
+  all: 'Browse all papers, or switch tabs to view only Regular, Mid Term, or Supplementary material.',
+  regular: 'Showing regular end-semester papers only.',
+  midterm: 'Showing Mid Term papers only.',
+  supplementary: 'Showing Supplementary papers only.'
+};
 
 // ← PASTE YOUR DEPLOYED WEB APP URL HERE
-const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwle6NHOsAvsWQ6xcy_DTXPZ4o7xZMY3CUbdMfTR-BFFJrzB47I4DLl5PkaJL-Vsp7G/exec';
+const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbxB2IumJZzeTvCYXYMVyuIIpk22_jYe5QcG3nyrAcJb_tP-LYxOSjkyT9qL4kaKN2cmFg/exec';
+
+function normalizeType(t) {
+  const v = String(t || 'regular').toLowerCase().trim();
+  if (v === 'midterm' || v === 'mid term' || v === 'mid-term' || v === 'mid') return 'midterm';
+  if (v === 'supplementary' || v === 'supplement' || v === 'supp') return 'supplementary';
+  if (v === 'all') return 'all';
+  return 'regular';
+}
+function paperTypeOf(p) {
+  return normalizeType(p.type || p.category || 'regular');
+}
+function setPaperType(type) {
+  currentPaperType = normalizeType(type) === 'all' ? 'all' : normalizeType(type);
+  document.querySelectorAll('.type-tab').forEach(tab => {
+    const on = tab.dataset.type === currentPaperType;
+    tab.classList.toggle('active', on);
+    tab.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  const hint = document.getElementById('type-hint');
+  if (hint) hint.textContent = TYPE_HINTS[currentPaperType] || TYPE_HINTS.all;
+  agpApply();
+}
+function updateTypeCounts(papers) {
+  const counts = { all: papers.length, regular: 0, midterm: 0, supplementary: 0 };
+  papers.forEach(p => { counts[paperTypeOf(p)]++; });
+  ['all','regular','midterm','supplementary'].forEach(t => {
+    const el = document.getElementById('count-' + t);
+    if (el) el.textContent = counts[t] || 0;
+  });
+}
 
 async function loadPYQs() {
   const container = document.getElementById('agp-container');
@@ -1256,16 +1383,18 @@ async function loadPYQs() {
     
     agpData = Array.isArray(data.papers) ? data.papers : [];
     
-    // Normalize course to always be array (safety)
+    // Normalize course + type (older rows without type default to regular)
     agpData = agpData.map(p => ({
       ...p,
       course: Array.isArray(p.course) ? p.course : (p.course ? [p.course] : []),
-      pdf_url: (p.pdf_url || '').trim()
+      pdf_url: (p.pdf_url || '').trim(),
+      type: paperTypeOf(p)
     }));
     
     populateYearDropdown(agpData);
     updateHeroStats(agpData);
-    renderCards(agpData);
+    updateTypeCounts(agpData);
+    agpApply();
     
   } catch (err) {
     console.error('PYQ load error:', err);
@@ -1326,10 +1455,13 @@ function renderCards(papers) {
   const rc = document.getElementById('result-count');
   if (!papers.length) {
     rc.textContent = '0';
+    const typeNote = currentPaperType !== 'all'
+      ? ' in <strong>' + escapeHTML(TYPE_LABELS[currentPaperType] || currentPaperType) + '</strong>'
+      : '';
     container.innerHTML = `
       <div class="empty-state">
         <div class="empty-icon">🔍</div>
-        <p>No question papers match your selected filters.</p>
+        <p>No question papers match your selected filters${typeNote}.</p>
         <button type="button" class="btn btn-reset" onclick="agpReset()">Reset All Filters</button>
       </div>`;
     return;
@@ -1342,6 +1474,9 @@ function renderCards(papers) {
     const examYear = escapeHTML(p.year || '—');
     const title = escapeHTML(p.title || 'Untitled Paper');
     const semester = escapeHTML(p.semester || '?');
+    const pType = paperTypeOf(p);
+    const typeLabel = TYPE_LABELS[pType] || 'Regular';
+    const typeClass = 'type-badge type-badge-' + pType;
 
     return `
       <div class="agp-card">
@@ -1350,6 +1485,7 @@ function renderCards(papers) {
         <div class="agp-card-info">${courses}</div>
         <div class="agp-footer">
           <div class="agp-footer-left">
+            <span class="${typeClass}">${escapeHTML(typeLabel)}</span>
             <span class="sem-badge">Sem ${semester}</span>
             <span class="year-badge"><span class="year-dot"></span>${examYear}</span>
           </div>
@@ -1382,6 +1518,7 @@ function agpApply() {
 
   const filtered = agpData.filter(p => {
     const courses = Array.isArray(p.course) ? p.course : [p.course || ''];
+    if (currentPaperType !== 'all' && paperTypeOf(p) !== currentPaperType) return false;
     if (q && !(p.title || '').toLowerCase().includes(q)) return false;
     if (yr && String(p.year || '') !== yr) return false;
     if (course && !courses.includes(course)) return false;
@@ -1398,6 +1535,14 @@ function agpReset() {
   document.getElementById('agp-semester').value = '';
   document.getElementById('clear-search-btn').classList.remove('visible');
   syncChips('');
+  currentPaperType = 'all';
+  document.querySelectorAll('.type-tab').forEach(tab => {
+    const on = tab.dataset.type === 'all';
+    tab.classList.toggle('active', on);
+    tab.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  const hint = document.getElementById('type-hint');
+  if (hint) hint.textContent = TYPE_HINTS.all;
   renderCards(agpData);
 }
 
