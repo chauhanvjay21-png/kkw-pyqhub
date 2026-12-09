@@ -1380,7 +1380,7 @@ nav#kkw-nav{
       <div class="footer-certs">
         <span class="cert-badge">MPKV Affiliated</span>
         <span class="cert-badge">MCAER Approved</span>
-        <span class="cert-badge">NAAC A+</span>
+        <span class="cert-badge">NAAC B++</span>
       </div>
     </div>
 
@@ -1496,8 +1496,66 @@ const TYPE_HINTS = {
   supplementary: 'Showing Supplementary papers only.'
 };
 
-// ← PASTE YOUR DEPLOYED WEB APP URL HERE
-const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbyLgKEOyuXXF8ARqyLBTsRqWGobKtzibTk3WY1oJ2zh-DYDRmyS85ZZB8-ojxQT8_5tFA/exec';
+// ← PASTE YOUR DEPLOYED WEB APP URL HERE (papers data)
+const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbxmJuSL361aw0qDykhfktZO9mhP3yTn2yNHjl7-RVdMBFw5LWQOxkOss4c9Du9ekAzQXQ/exec';
+
+/* ═══════════════════════════════════════════════════════════
+   ANALYTICS — paste your SEPARATE Analytics Web App URL below
+   Sheet: Events + Summary  |  Script: Analytics.gs
+   ═══════════════════════════════════════════════════════════ */
+const ANALYTICS_API_URL = 'https://script.google.com/macros/s/AKfycbw-LVwayFaKAhpuMAySjUuVrZM4vayDGeiNDn4Bae9qHgTM7FK9GjPzM8NexPO13gFN4w/exec'; // e.g. 'https://script.google.com/macros/s/XXXX/exec'
+
+function getAnalyticsSessionId() {
+  try {
+    var id = localStorage.getItem('kkw_pyq_sid');
+    if (!id) {
+      id = 's_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem('kkw_pyq_sid', id);
+    }
+    return id;
+  } catch (e) {
+    return 's_anon_' + Date.now();
+  }
+}
+
+/** Fire-and-forget analytics log (never blocks UI) */
+function trackEvent(eventName, payload) {
+  if (!ANALYTICS_API_URL) return;
+  const body = Object.assign({
+    action: 'log',
+    event: eventName,
+    session_id: getAnalyticsSessionId(),
+    user_agent: (navigator.userAgent || '').slice(0, 180),
+    referrer: (document.referrer || '').slice(0, 200)
+  }, payload || {});
+  try {
+    // text/plain avoids CORS preflight with Apps Script
+    fetch(ANALYTICS_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body),
+      mode: 'no-cors',
+      keepalive: true
+    }).catch(function () {});
+  } catch (e) {}
+}
+
+function trackPageView() {
+  trackEvent('page_view', {});
+}
+
+function trackPdfOpen(paper) {
+  if (!paper) return;
+  const courses = Array.isArray(paper.course) ? paper.course : [paper.course || ''];
+  trackEvent('pdf_open', {
+    paper_title: paper.title || '',
+    paper_type: paperTypeOf(paper),
+    semester: String(paper.semester || ''),
+    year: String(paper.year || ''),
+    course: courses.filter(Boolean).join(','),
+    pdf_url: paper.pdf_url || ''
+  });
+}
 
 function normalizeType(t) {
   const v = String(t || 'regular').toLowerCase().trim();
@@ -1663,7 +1721,9 @@ function renderCards(papers) {
             <span class="year-badge"><span class="year-dot"></span>${examYear}</span>
           </div>
           ${safeUrl
-            ? `<a class="dl-btn" href="${safeUrl}" target="_blank" rel="noopener noreferrer">⬇ Download</a>`
+            ? `<a class="dl-btn" href="${safeUrl}" target="_blank" rel="noopener noreferrer"
+                 data-title="${title}" data-type="${escapeHTML(pType)}" data-sem="${semester}" data-year="${examYear}"
+                 data-course="${courses}" onclick="trackPdfOpen({title:this.dataset.title,type:this.dataset.type,semester:this.dataset.sem,year:this.dataset.year,course:(this.dataset.course||'').split(', '),pdf_url:this.href})">⬇ Download</a>`
             : `<span class="coming-soon"><span class="cs-dot"></span>Coming Soon</span>`
           }
         </div>
@@ -1749,6 +1809,7 @@ window.addEventListener('scroll', () => {
 /* ─── INIT ─── */
 document.getElementById('year-now').textContent = new Date().getFullYear();
 loadPYQs();
+trackPageView(); // analytics: one visit per page load
 </script>
 </body>
 </html>
