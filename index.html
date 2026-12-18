@@ -205,7 +205,6 @@
   ]
 }
 </script>
-</script>
  <link rel="icon" type="image/png" href="https://pharmacy.kkwagh.edu.in/assets/front_end/images/kkw.png">
   <link rel="icon" type="image/png" sizes="32x32" href="https://pharmacy.kkwagh.edu.in/assets/front_end/images/kkw.png">
   <link rel="icon" type="image/png" sizes="16x16" href="https://pharmacy.kkwagh.edu.in/assets/front_end/images/kkw.png">
@@ -1531,7 +1530,7 @@ const TYPE_HINTS = {
 };
 
 // ← PASTE YOUR DEPLOYED WEB APP URL HERE (papers data)
-const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbxJJwVXWJzs71fSgdmtbuQ960IJYJqFRoCsRJmkeTZTamIkuXPmmBzCuAx-IN3BfyxoSA/exec';
+const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycby77WMhaXxgLKFR0eu1E7IhKKavJj7ZG76IAU_VhOg1qQInt9do9scLB7R62WrSc2AvHw/exec';
 
 /* ═══════════════════════════════════════════════════════════
    ANALYTICS — paste your SEPARATE Analytics Web App URL below
@@ -1648,16 +1647,27 @@ async function loadPYQs() {
     
     agpData = Array.isArray(data.papers) ? data.papers : [];
     
-    // Normalize course + type (older rows without type default to regular)
-    agpData = agpData.map(p => ({
-      ...p,
-      course: Array.isArray(p.course) ? p.course : (p.course ? [p.course] : []),
-      pdf_url: (p.pdf_url || '').trim(),
-      type: paperTypeOf(p)
-    }));
-    
+    // Normalize course + type + optional mode fields from staff portal (v3.4+)
+    // Student dashboard shows TOTAL papers only — not collective/individual breakdown
+    agpData = agpData.map(p => {
+      const mode = String(p.upload_mode || p.mode || 'individual').toLowerCase().trim();
+      const isCollective = (mode === 'collective' || mode === 'merged');
+      let sc = parseInt(p.subject_count, 10);
+      if (isNaN(sc) || sc < 1) sc = isCollective ? 2 : 1;
+      if (!isCollective) sc = 1;
+      return {
+        ...p,
+        course: Array.isArray(p.course) ? p.course : (p.course ? [p.course] : []),
+        pdf_url: (p.pdf_url || '').trim(),
+        type: paperTypeOf(p),
+        upload_mode: isCollective ? 'collective' : 'individual',
+        subject_count: sc
+      };
+    });
+
+    const meta = data.meta || {};
     populateYearDropdown(agpData);
-    updateHeroStats(agpData);
+    updateHeroStats(agpData, meta);
     updateTypeCounts(agpData);
     agpApply();
     
@@ -1687,19 +1697,24 @@ function populateYearDropdown(papers) {
 }
 
 /* ─── STATS ─── */
-function updateHeroStats(papers) {
-  const total = papers.length;
-  const avail = papers.filter(p => p.pdf_url && p.pdf_url.trim() !== '').length;
-  const branches = new Set(papers.flatMap(p => Array.isArray(p.course) ? p.course : [p.course])).size;
-  const sems = new Set(papers.map(p => String(p.semester))).size;
+function updateHeroStats(papers, meta) {
+  // Student dashboard: TOTAL paper count only (no collective/individual PDF counts)
+  const total = (meta && meta.total != null) ? Number(meta.total) : papers.length;
+  const avail = (meta && meta.available != null)
+    ? Number(meta.available)
+    : papers.filter(p => p.pdf_url && p.pdf_url.trim() !== '').length;
+  const branches = new Set(papers.flatMap(p => Array.isArray(p.course) ? p.course : [p.course]).filter(Boolean)).size;
+  const sems = new Set(papers.map(p => String(p.semester || '')).filter(Boolean)).size;
 
   countUp(document.getElementById('stat-papers'), total);
   countUp(document.getElementById('stat-available'), avail);
   countUp(document.getElementById('stat-branches'), branches);
   countUp(document.getElementById('stat-semesters'), sems);
 
-  document.getElementById('pill-available').textContent = '✓ ' + avail + ' Available';
-  document.getElementById('pill-coming').textContent = (total - avail) + ' Coming Soon';
+  const pillA = document.getElementById('pill-available');
+  const pillC = document.getElementById('pill-coming');
+  if (pillA) pillA.textContent = '✓ ' + avail + ' Available';
+  if (pillC) pillC.textContent = Math.max(0, total - avail) + ' Coming Soon';
 }
 
 /* ─── COURSE LABEL MAP ─── */
