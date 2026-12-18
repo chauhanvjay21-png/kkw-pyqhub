@@ -1530,7 +1530,7 @@ const TYPE_HINTS = {
 };
 
 // ← PASTE YOUR DEPLOYED WEB APP URL HERE (papers data)
-const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycby77WMhaXxgLKFR0eu1E7IhKKavJj7ZG76IAU_VhOg1qQInt9do9scLB7R62WrSc2AvHw/exec';
+const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbyRIRPzCPu9JxKLnki5NPlVWqdIi1NHiWLzYyS1fQ0j7dJruhMyUOXUoVKVDnyeUVE2uw/exec';
 
 /* ═══════════════════════════════════════════════════════════
    ANALYTICS — paste your SEPARATE Analytics Web App URL below
@@ -1697,24 +1697,46 @@ function populateYearDropdown(papers) {
 }
 
 /* ─── STATS ─── */
+/** Official material count: Individual = 1 subject, Collective = N subjects */
+function subjectsOf(p) {
+  const mode = String(p.upload_mode || p.mode || 'individual').toLowerCase();
+  if (mode === 'collective' || mode === 'merged') {
+    const n = parseInt(p.subject_count, 10);
+    return (!isNaN(n) && n >= 2) ? n : 2;
+  }
+  return 1;
+}
+
 function updateHeroStats(papers, meta) {
-  // Student dashboard: TOTAL paper count only (no collective/individual PDF counts)
-  const total = (meta && meta.total != null) ? Number(meta.total) : papers.length;
-  const avail = (meta && meta.available != null)
-    ? Number(meta.available)
-    : papers.filter(p => p.pdf_url && p.pdf_url.trim() !== '').length;
+  // TOTAL = individual(1 each) + collective(subject_count each)
+  // Do NOT show separate collective/individual cards — only the combined total
+  let totalSubjects = 0;
+  let availSubjects = 0;
+  papers.forEach(p => {
+    const n = subjectsOf(p);
+    totalSubjects += n;
+    if (p.pdf_url && String(p.pdf_url).trim()) availSubjects += n;
+  });
+  // Prefer server meta.subjects_covered when present (same formula on Apps Script)
+  if (meta && meta.subjects_covered != null && !isNaN(Number(meta.subjects_covered))) {
+    totalSubjects = Number(meta.subjects_covered);
+  }
+  if (meta && meta.subjects_available != null && !isNaN(Number(meta.subjects_available))) {
+    availSubjects = Number(meta.subjects_available);
+  }
+
   const branches = new Set(papers.flatMap(p => Array.isArray(p.course) ? p.course : [p.course]).filter(Boolean)).size;
   const sems = new Set(papers.map(p => String(p.semester || '')).filter(Boolean)).size;
 
-  countUp(document.getElementById('stat-papers'), total);
-  countUp(document.getElementById('stat-available'), avail);
+  countUp(document.getElementById('stat-papers'), totalSubjects);
+  countUp(document.getElementById('stat-available'), availSubjects);
   countUp(document.getElementById('stat-branches'), branches);
   countUp(document.getElementById('stat-semesters'), sems);
 
   const pillA = document.getElementById('pill-available');
   const pillC = document.getElementById('pill-coming');
-  if (pillA) pillA.textContent = '✓ ' + avail + ' Available';
-  if (pillC) pillC.textContent = Math.max(0, total - avail) + ' Coming Soon';
+  if (pillA) pillA.textContent = '✓ ' + availSubjects + ' Available';
+  if (pillC) pillC.textContent = Math.max(0, totalSubjects - availSubjects) + ' Coming Soon';
 }
 
 /* ─── COURSE LABEL MAP ─── */
