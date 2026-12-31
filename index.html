@@ -598,6 +598,86 @@ nav#kkw-nav{
 .portal-panel{display:none}
 .portal-panel.active{display:block}
 
+/* ─── APP NAV LINKS (responsive menu) ─── */
+.nav-menu{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+}
+.nav-link{
+  border:none;background:transparent;cursor:pointer;
+  font-family:inherit;font-weight:700;font-size:0.84rem;
+  color:var(--text2);padding:9px 14px;border-radius:999px;
+  transition:all .15s;white-space:nowrap;
+}
+.nav-link:hover{color:var(--p);background:var(--p-light)}
+.nav-link.active{
+  color:#fff;
+  background:linear-gradient(135deg,var(--p),var(--p2));
+  box-shadow:0 4px 14px rgba(109,40,217,0.28);
+}
+.btn-nav-menu{
+  display:none;align-items:center;justify-content:center;
+  width:42px;height:42px;border-radius:12px;border:1.5px solid var(--border);
+  background:var(--bg2);color:var(--text2);cursor:pointer;flex-shrink:0;
+}
+.btn-nav-menu:hover{border-color:var(--p);color:var(--p);background:var(--p-light)}
+.nav-drawer-backdrop{
+  display:none;position:fixed;inset:0;z-index:48;
+  background:rgba(30,27,75,0.4);backdrop-filter:blur(4px);
+  opacity:0;transition:opacity .22s;
+}
+.nav-drawer-backdrop.open{opacity:1;pointer-events:auto}
+.nav-drawer{
+  display:none;
+}
+@media(max-width:900px){
+  .btn-nav-menu{display:flex}
+  .nav-menu-desktop{display:none !important}
+  .nav-affiliation{display:none}
+  .nav-drawer-backdrop{display:block;pointer-events:none}
+  .nav-drawer{
+    display:block;position:fixed;top:0;right:0;bottom:0;z-index:50;
+    width:min(300px,86vw);background:#fff;
+    border-left:1px solid var(--border);
+    box-shadow:-8px 0 32px rgba(76,29,149,0.18);
+    transform:translateX(105%);
+    transition:transform .28s cubic-bezier(.2,.8,.2,1);
+    padding:18px 14px 24px;overflow-y:auto;
+  }
+  .nav-drawer.open{transform:translateX(0)}
+  .nav-drawer .drawer-head{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-bottom:14px;padding:0 6px 12px;border-bottom:1px solid var(--border);
+  }
+  .nav-drawer .drawer-head strong{
+    font-family:'Syne',sans-serif;font-size:1rem;font-weight:800;color:var(--p3);
+  }
+  .nav-drawer .drawer-close{
+    width:36px;height:36px;border-radius:10px;border:1.5px solid var(--border);
+    background:var(--bg2);cursor:pointer;font-size:1.1rem;color:var(--text2);
+  }
+  .nav-drawer .nav-link{
+    display:flex;width:100%;text-align:left;padding:13px 14px;
+    margin-bottom:4px;font-size:0.92rem;border-radius:12px;
+  }
+  .nav-logos{gap:6px}
+  .nav-logo-box{height:40px;min-width:40px;padding:3px 6px}
+  .nav-logo-box img{height:32px;max-width:72px}
+  .nav-brand-name{font-size:0.95rem}
+}
+/* View pages — only one active */
+.app-view{display:none}
+.app-view.active{display:block}
+.app-view-pad{padding:28px 24px 40px;max-width:1160px;margin:0 auto}
+.view-title{
+  font-family:'Syne',sans-serif;font-size:1.45rem;font-weight:800;margin-bottom:6px;
+  background:linear-gradient(135deg,var(--p3),var(--p));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.view-sub{color:var(--text3);font-size:0.9rem;font-weight:500;margin-bottom:20px}
+/* Hide old static portal tabs bar */
+.portal-tabs{display:none !important}
+
+
 /* ─── NOTICE TICKER ─── */
 .notice-ticker-wrap{
   max-width:1160px;margin:16px auto 0;padding:0 24px;
@@ -1366,10 +1446,9 @@ nav#kkw-nav{
 <!-- ════════════ STICKY NAV (All Logos Aligned Right) ════════════ -->
 <nav id="kkw-nav">
   <div class="nav-inner">
-    <!-- Left: College Title & Portal Subtitle -->
     <div class="nav-left">
       <div class="nav-accent-bar" aria-hidden="true"></div>
-      <div class="nav-brand">
+      <div class="nav-brand" style="cursor:pointer" onclick="showView('home')" title="Home">
         <div class="nav-brand-name">K.K. Wagh Agriculture &amp; Allied Colleges</div>
         <div class="nav-brand-sub">
           <span>Nashik</span>
@@ -1379,34 +1458,53 @@ nav#kkw-nav{
       </div>
     </div>
 
-    <!-- Right: Affiliation Text + Logos on the Right Side -->
     <div class="nav-right">
+      <div class="nav-menu nav-menu-desktop" role="navigation" aria-label="Main">
+        <button type="button" class="nav-link active" data-view="home" onclick="showView('home')">Home</button>
+        <button type="button" class="nav-link" data-view="papers" onclick="showView('papers')">Papers</button>
+        <button type="button" class="nav-link" data-view="supplementary" onclick="showView('supplementary')">Supplementary</button>
+        <button type="button" class="nav-link" data-view="members" onclick="showView('members')">Our Members</button>
+      </div>
       <div class="nav-affiliation">
         <strong>Affiliated to MPKV, Rahuri</strong>
         Approved by MCAER, Pune
       </div>
       <div class="nav-logos">
-        <!-- Viksit India Logo -->
         <div class="nav-logo-box" title="Viksit Bharat">
           <img src="https://assets.zyrosite.com/cdn-cgi/image/format=auto,w=768,fit=crop/Awv482BLpqiz0qMp/viksit-india-logo-s5-crop-nbg2-YbNB4j2kVvfeMXZV.jpg"
                alt="Viksit Bharat Logo">
         </div>
-        <!-- Affiliation Emblem -->
         <div class="nav-logo-box" title="Affiliation Emblem">
           <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTP33y0O9OIegjG6oRNRLMYv8SyvOjgv0LNXFwMoGRUZQ&s=10"
                alt="Affiliation Emblem">
         </div>
-        <!-- Main K.K. Wagh College Logo (Far Right) -->
         <div class="nav-logo-box primary-logo" title="K.K. Wagh Education Society">
           <img src="https://agri.kkwagh.edu.in/assets/front_end/images/logo.png"
                alt="K.K. Wagh Logo">
         </div>
       </div>
+      <button type="button" class="btn-nav-menu" id="btn-nav-menu" aria-label="Open menu" onclick="toggleNavDrawer()">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
     </div>
   </div>
 </nav>
 
-<!-- ════════════ DASHBOARD / HERO WITH COLLEGE BACKGROUND ════════════ -->
+<!-- Mobile drawer -->
+<div class="nav-drawer-backdrop" id="nav-drawer-backdrop" onclick="closeNavDrawer()"></div>
+<aside class="nav-drawer" id="nav-drawer" aria-label="Mobile menu">
+  <div class="drawer-head">
+    <strong>Menu</strong>
+    <button type="button" class="drawer-close" onclick="closeNavDrawer()" aria-label="Close">✕</button>
+  </div>
+  <button type="button" class="nav-link active" data-view="home" onclick="showView('home')">🏠 Home</button>
+  <button type="button" class="nav-link" data-view="papers" onclick="showView('papers')">📚 Papers</button>
+  <button type="button" class="nav-link" data-view="supplementary" onclick="showView('supplementary')">📑 Supplementary</button>
+  <button type="button" class="nav-link" data-view="members" onclick="showView('members')">👥 Our Members</button>
+</aside>
+
+<!-- ════════════ VIEW: HOME ════════════ -->
+<div id="view-home" class="app-view active">
 <section class="hero">
   <div class="hero-campus-bg" aria-hidden="true"></div>
   <div class="hero-campus-overlay" aria-hidden="true"></div>
@@ -1442,8 +1540,11 @@ nav#kkw-nav{
     </div>
 
     <div class="hero-actions">
-      <button class="hero-cta" onclick="document.getElementById('kkw-filter-section').scrollIntoView({behavior:'smooth'})">
-        Explore Question Papers ↓
+      <button class="hero-cta" onclick="showView('papers')">
+        Explore Question Papers →
+      </button>
+      <button class="hero-cta" style="background:#fff;color:var(--p);box-shadow:0 4px 14px var(--shadow);border:1.5px solid var(--border2)" onclick="showView('members')">
+        Our Members
       </button>
     </div>
   </div>
@@ -1471,15 +1572,11 @@ nav#kkw-nav{
   </div>
 </section>
 
-<!-- ════════════ PORTAL TABS ════════════ -->
-<div class="portal-tabs" id="portal-tabs" role="tablist">
-  <button type="button" class="portal-tab active" data-portal="papers" onclick="setPortalTab('papers')">📚 Papers</button>
-  <button type="button" class="portal-tab" data-portal="supplementary" onclick="setPortalTab('supplementary')">📑 Supplementary</button>
-  <button type="button" class="portal-tab" data-portal="members" onclick="setPortalTab('members')">👥 Our Members</button>
-</div>
+</div><!-- /view-home -->
 
-<!-- ════════════ FILTER SECTION ════════════ -->
-<section id="kkw-filter-section" class="portal-panel active" data-portal-panel="papers">
+<!-- ════════════ VIEW: PAPERS ════════════ -->
+<div id="view-papers" class="app-view">
+<section id="kkw-filter-section">
   <div class="filter-wrap">
     <div class="filter-header">
       <div class="filter-lbl">🔍 Filter Question Papers <span class="live-badge">⚡ Live Search</span></div>
@@ -1580,8 +1677,21 @@ nav#kkw-nav{
 
 <!-- Back to top button -->
 
-<!-- ════════════ OUR MEMBERS PANEL ════════════ -->
-<section class="portal-panel members-section" id="members-panel" data-portal-panel="members">
+</div><!-- /view-papers -->
+
+<!-- ════════════ VIEW: SUPPLEMENTARY (reuses papers UI via JS) ════════════ -->
+<div id="view-supplementary" class="app-view">
+  <div class="app-view-pad">
+    <h2 class="view-title">Supplementary Papers</h2>
+    <p class="view-sub">End-semester supplementary examination papers only. Use filters to narrow by branch, semester and year.</p>
+    <p style="font-size:0.88rem;color:var(--text2);margin-bottom:12px">This view filters the main library to <strong>Supplementary</strong> only. Switch to <button type="button" class="nav-link" style="display:inline;padding:4px 10px" onclick="showView('papers')">Papers</button> for all types.</p>
+    <div id="supp-results-host"></div>
+  </div>
+</div>
+
+<!-- ════════════ VIEW: MEMBERS ════════════ -->
+<div id="view-members" class="app-view">
+<section class="members-section" id="members-panel">
   <div class="sec-head">
     <h2>Our Members</h2>
     <p class="sec-sub">Faculty, staff &amp; team supporting the KKW PYQ Hub</p>
@@ -1590,6 +1700,8 @@ nav#kkw-nav{
     <div class="members-empty">Loading members…</div>
   </div>
 </section>
+
+</div><!-- /view-members -->
 
 <!-- Notice detail modal -->
 <div class="notice-modal-overlay" id="notice-modal" onclick="if(event.target===this)closeNoticeModal()">
@@ -2154,39 +2266,78 @@ window.addEventListener('scroll', () => {
 /* ─── INIT ─── */
 document.getElementById('year-now').textContent = new Date().getFullYear();
 loadPYQs();
-trackPageView(); // analytics: one visit per page load
+trackPageView();
+(function bootView() {
+  var h = (location.hash || '').replace(/^#/, '').toLowerCase();
+  if (['home','papers','supplementary','members'].indexOf(h) >= 0) showView(h);
+  else showView('home');
+})(); // analytics: one visit per page load
 
 
-/* ─── PORTAL TABS ─── */
-let currentPortalTab = 'papers';
-function setPortalTab(tab) {
-  currentPortalTab = tab || 'papers';
-  document.querySelectorAll('.portal-tab').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.portal === currentPortalTab);
-  });
-  document.querySelectorAll('[data-portal-panel]').forEach(panel => {
-    const isMembers = panel.dataset.portalPanel === 'members';
-    const isPapers = panel.dataset.portalPanel === 'papers';
-    if (currentPortalTab === 'members') {
-      panel.classList.toggle('active', isMembers);
-    } else {
-      panel.classList.toggle('active', isPapers);
-    }
-  });
-  if (currentPortalTab === 'supplementary') {
-    setPaperType('supplementary');
-    const fs = document.getElementById('kkw-filter-section');
-    if (fs) fs.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  } else if (currentPortalTab === 'papers') {
-    if (currentPaperType === 'supplementary') setPaperType('all');
-    const fs = document.getElementById('kkw-filter-section');
-    if (fs) fs.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  } else if (currentPortalTab === 'members') {
-    loadMembers();
-    const mp = document.getElementById('members-panel');
-    if (mp) mp.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
+/* ─── APP VIEWS (menu navigation) ─── */
+let currentView = 'home';
+
+function toggleNavDrawer() {
+  const d = document.getElementById('nav-drawer');
+  const b = document.getElementById('nav-drawer-backdrop');
+  const open = !d.classList.contains('open');
+  d.classList.toggle('open', open);
+  b.classList.toggle('open', open);
+  document.body.style.overflow = open ? 'hidden' : '';
 }
+function closeNavDrawer() {
+  document.getElementById('nav-drawer').classList.remove('open');
+  document.getElementById('nav-drawer-backdrop').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function showView(view) {
+  view = view || 'home';
+  currentView = view;
+  closeNavDrawer();
+
+  document.querySelectorAll('.app-view').forEach(v => {
+    v.classList.toggle('active', v.id === 'view-' + view);
+  });
+  document.querySelectorAll('.nav-link[data-view]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.view === view);
+  });
+
+  // Scroll to top of content
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // Papers + Supplementary share the same library UI
+  if (view === 'papers' || view === 'supplementary') {
+    document.querySelectorAll('.app-view').forEach(v => {
+      v.classList.toggle('active', v.id === 'view-papers');
+    });
+    if (view === 'supplementary') {
+      setPaperType('supplementary');
+    } else if (currentPaperType === 'supplementary') {
+      setPaperType('all');
+    }
+    const hint = document.getElementById('type-hint');
+    if (hint && view === 'supplementary') {
+      hint.textContent = 'Supplementary view — only supplementary exam papers are listed.';
+    }
+  } else if (view === 'members') {
+    loadMembers();
+  } else if (view === 'home') {
+    // events / hero
+  }
+
+  try {
+    history.replaceState(null, '', '#' + view);
+  } catch (e) {}
+}
+
+// Back-compat for any old calls
+function setPortalTab(tab) {
+  if (tab === 'members') showView('members');
+  else if (tab === 'supplementary') showView('supplementary');
+  else showView('papers');
+}
+
 
 /* ─── PUBLIC NOTICES TICKER ─── */
 let publicNoticesCache = [];
