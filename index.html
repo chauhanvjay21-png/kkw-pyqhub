@@ -1749,52 +1749,55 @@ const TYPE_HINTS = {
 };
 
 // ← PASTE YOUR DEPLOYED WEB APP URL HERE (papers data)
-const SHEET_API_URL = '/api/papers'
+/* Apps Script web app — same deployment as staff portal */
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyiprxssAuV5NvuHF7Wq8yXdIi4wonhbhFIDdz_cGCfok-1BC-P75rxX7pxCd9UIpUaoA/exec';
+/* Prefer direct Apps Script (Render /api/* proxy is 404). Keep /api/papers as optional fallback. */
+const SHEET_API_URL = APPS_SCRIPT_URL;
 
-function publicApiGet(resource) {
-  // Prefer same-origin papers API host with ?resource=
-  var base = SHEET_API_URL.replace(/\/api\/papers.*/i, '').replace(/\/$/, '');
-  var urls = [];
-  if (SHEET_API_URL.indexOf('/api/') >= 0) {
-    urls.push(base + '/api/' + resource + '?t=' + Date.now());
-    urls.push(SHEET_API_URL.replace(/papers.*/i, resource) + '?t=' + Date.now());
+window.STAFF_API_URL = window.STAFF_API_URL || APPS_SCRIPT_URL;
+
+/** Fetch public JSON: tries Apps Script GET ?resource= then POST action, then /api/ proxies */
+async function publicApiGet(resource) {
+  const key = String(resource || '').toLowerCase();
+  const actionMap = {
+    notices: 'getPublicNotices',
+    events: 'getPublicEvents',
+    members: 'getPublicMembers',
+    papers: null
+  };
+  const urls = [];
+  // 1) Direct Apps Script doGet with resource=
+  urls.push(APPS_SCRIPT_URL + '?resource=' + encodeURIComponent(key) + '&t=' + Date.now());
+  // 2) Optional same-origin proxies (if you add them on Render later)
+  urls.push('/api/' + key + '?t=' + Date.now());
+
+  for (var i = 0; i < urls.length; i++) {
+    try {
+      var res = await fetch(urls[i], { method: 'GET', redirect: 'follow', cache: 'no-store' });
+      if (!res.ok) continue;
+      var data = await res.json();
+      if (data && (data.notices || data.events || data.members || data.papers || data.meta)) return data;
+      if (data && !data.error) return data;
+    } catch (e) {}
   }
-  if (window.STAFF_API_URL) {
-    urls.push(window.STAFF_API_URL + '?resource=' + encodeURIComponent(resource) + '&t=' + Date.now());
+  // 3) POST action fallback (staff-style)
+  var action = actionMap[key];
+  if (action) {
+    try {
+      var res2 = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: action })
+      });
+      if (res2.ok) {
+        var data2 = await res2.json();
+        if (data2) return data2;
+      }
+    } catch (e2) {}
   }
-  urls.push('/api/' + resource + '?t=' + Date.now());
-  return (async function() {
-    for (var i = 0; i < urls.length; i++) {
-      try {
-        var res = await fetch(urls[i], { method: 'GET', redirect: 'follow', cache: 'no-store' });
-        if (!res.ok) continue;
-        var data = await res.json();
-        if (data && !data.error) return data;
-        if (data && (data.notices || data.events || data.members)) return data;
-      } catch (e) {}
-    }
-    // POST fallback to Apps Script
-    if (window.STAFF_API_URL) {
-      try {
-        var actionMap = { notices: 'getPublicNotices', events: 'getPublicEvents', members: 'getPublicMembers' };
-        var res2 = await fetch(window.STAFF_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: actionMap[resource] || resource })
-        });
-        if (res2.ok) return await res2.json();
-      } catch (e2) {}
-    }
-    return {};
-  })();
+  return {};
 }
 
-// Optional: set to deployed Apps Script URL so notices/events/members load without a reverse-proxy
-window.STAFF_API_URL = window.STAFF_API_URL || 'https://script.google.com/macros/s/AKfycbyiprxssAuV5NvuHF7Wq8yXdIi4wonhbhFIDdz_cGCfok-1BC-P75rxX7pxCd9UIpUaoA/exec'; // Apps Script web app (notices/events/members)
-/* ═══════════════════════════════════════════════════════════
-   ANALYTICS — paste your SEPARATE Analytics Web App URL below
-   Sheet: Events + Summary  |  Script: Analytics.gs
-   ═══════════════════════════════════════════════════════════ */
 const ANALYTICS_API_URL ='/api/analytics'; // e.g. 'https://script.google.com/macros/s/XXXX/exec'
 
 function getAnalyticsSessionId() {
@@ -1890,19 +1893,31 @@ async function loadPYQs() {
   `;
   
   try {
-    const res = await fetch(SHEET_API_URL + '?t=' + Date.now(), {
-      method: 'GET',
-      redirect: 'follow',
-      cache: 'no-store'
-    });
-    
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    
-    const data = await res.json();
-    
-    if (data.error) {
-      throw new Error(data.error);
+    // Try primary URL, then Apps Script, then legacy /api/papers
+    const candidates = [
+      SHEET_API_URL + '?t=' + Date.now(),
+      APPS_SCRIPT_URL + '?t=' + Date.now(),
+      '/api/papers?t=' + Date.now()
+    ];
+    let data = null;
+    let lastErr = null;
+    for (let i = 0; i < candidates.length; i++) {
+      try {
+        const res = await fetch(candidates[i], {
+          method: 'GET',
+          redirect: 'follow',
+          cache: 'no-store'
+        });
+        if (!res.ok) { lastErr = new Error('HTTP ' + res.status); continue; }
+        const parsed = await res.json();
+        if (parsed && parsed.error) { lastErr = new Error(parsed.error); continue; }
+        if (parsed && Array.isArray(parsed.papers)) { data = parsed; break; }
+        lastErr = new Error('Unexpected response');
+      } catch (e) {
+        lastErr = e;
+      }
     }
+    if (!data) throw (lastErr || new Error('Could not load papers'));
     
     agpData = Array.isArray(data.papers) ? data.papers : [];
     
